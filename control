@@ -1,0 +1,9 @@
+Package: com.divogames.airstrike3d
+Name: Air Strike 3D
+Depends: firmware (>= 6.0)
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Native 32-bit iOS 6 port of Air Strike 3D based on dafidzparkerz/Air-Strike-3D-native-port-for-S60v3-FP2.
+Maintainer: Farid Irwan
+Author: Farid Irwan
+Section: Games

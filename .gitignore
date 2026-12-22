@@ -1,0 +1,41 @@
+# Theos build artifacts & packaged binaries
+.theos/
+packages/
+obj/
+build/
+*.deb
+*.ipa
+
+# Original game binaries & archives (proprietary — do not commit)
+*.exe
+*.EXE
+*.apk
+*.APK
+
+# Upstream data
+engine/
+tools/
+
+# Extracted & converted game assets
+extracted/
+data/
+game/
+.game_tmp/
+.upstream_clone/
+
+# Local runtime save files
+progress.dat
+settings.dat
+scores.dat
+
+# Python conversion tool caches
+__pycache__/
+*.py[cod]
+
+# macOS / Windows / editor clutter
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+*.log
