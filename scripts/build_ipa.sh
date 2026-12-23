@@ -7,6 +7,7 @@ MIN_IOS="6.0"
 PREFERRED_SDK="6.1"
 WANT_ARCHS="armv7 armv7s"
 PACKAGE_MODE="${1:-ipa}" # "ipa" or "deb"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 echo "==> Air Strike 3D iOS ${MIN_IOS} Builder [${APP_NAME} · ${BUNDLE_ID}]"
 
@@ -131,9 +132,6 @@ if [ -z "${LDID_BIN}" ] && [ -x "${THEOS}/bin/ldid" ]; then
 fi
 echo "    ldid       : ${LDID_BIN:-not found (binary will stay unsigned)}"
 
-if [ ! -d "data" ]; then
-  echo "Warning: ./data directory not found. Run tools/apk.py + tools/convert*.py first to bundle game assets."
-fi
 
 # 4. Build via Theos
 THEOS_TARGET="iphone:clang:${SELECTED_SDK_VER}:${MIN_IOS}"

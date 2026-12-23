@@ -34,11 +34,25 @@ AirStrike3D_CODESIGN_FLAGS := -Sentitlements.plist
 
 include $(THEOS_MAKE_PATH)/application.mk
 
+# Copyrighted game assets are left out unless ALLOW_DATA=1.
+ALLOW_DATA ?= 0
+REQUIRED_DATA := data/ui.dat data/missions.txt data/mission1.awl
+
+before-all::
+ifeq ($(ALLOW_DATA),1)
+	@for f in $(REQUIRED_DATA); do \
+		if [ ! -s "$$f" ]; then \
+			echo "Error: $$f is missing or empty. Run: ./scripts/build_ios6_deb.sh /path/to/AirStrike3D" >&2; \
+			exit 1; \
+		fi; \
+	done
+endif
+
 after-stage::
 	@cp ios/Info.plist $(THEOS_STAGING_DIR)/Applications/AirStrike3D.app/Info.plist
 	@if [ -d ios/icons ]; then \
 		for f in Icon.png Icon@2x.png Icon-72.png Icon-72@2x.png Icon-Small.png Icon-Small@2x.png Icon-Small-50.png Icon-Small-50@2x.png; do \
-			[ -f "ios/icons/$$f" ] && cp "ios/icons/$$f" "$(THEOS_STAGING_DIR)/Applications/AirStrike3D.app/$$f"; \
+			if [ -f "ios/icons/$$f" ]; then cp "ios/icons/$$f" "$(THEOS_STAGING_DIR)/Applications/AirStrike3D.app/$$f"; fi; \
 		done; \
 	fi
 	@if [ -f ios/Default-568h@2x.png ]; then \
@@ -46,7 +60,7 @@ after-stage::
 	elif [ -f Default-568h@2x.png ]; then \
 		cp Default-568h@2x.png $(THEOS_STAGING_DIR)/Applications/AirStrike3D.app/Default-568h@2x.png; \
 	fi
-	@if [ -d data ]; then \
+	@if [ "$(ALLOW_DATA)" = "1" ]; then \
 		mkdir -p $(THEOS_STAGING_DIR)/Applications/AirStrike3D.app/data; \
-		cp -R data/* $(THEOS_STAGING_DIR)/Applications/AirStrike3D.app/data/; \
+		cp -R data/. $(THEOS_STAGING_DIR)/Applications/AirStrike3D.app/data/; \
 	fi

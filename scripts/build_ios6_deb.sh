@@ -3,6 +3,8 @@ set -euo pipefail
 
 # Air Strike 3D — 32-bit iOS 6.0 All-in-One Theos .deb Builder
 # Usage: ./scripts/build_ios6_deb.sh [/path/to/AirStrike3D_or_exe]
+#   Default: assets are NOT bundled. A game path still converts them into ./data.
+#   ALLOW_DATA=1 ./scripts/build_ios6_deb.sh [path]  bundles ./data in the .deb
 
 UPSTREAM_REPO="https://github.com/dafidzparkerz/Air-Strike-3D-native-port-for-S60v3-FP2.git"
 APP_NAME="AirStrike3D"
@@ -11,10 +13,21 @@ MIN_IOS="6.0"
 PREFERRED_SDK="6.1"
 WANT_ARCHS="armv7 armv7s"
 GAME_HINT="${1:-${AS_GAME_DIR:-}}"
+export ALLOW_DATA="${ALLOW_DATA:-0}"
+
+# Resolve the game path before switching to the repository root
+if [ -n "${GAME_HINT}" ]; then
+  if [ ! -e "${GAME_HINT}" ]; then
+    echo "Error: game path not found: ${GAME_HINT}" >&2
+    exit 1
+  fi
+  GAME_HINT="$(realpath "${GAME_HINT}")"
+fi
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 echo "============================================================"
 echo " Air Strike 3D · 32-bit iOS ${MIN_IOS} Theos Builder (${BUNDLE_ID})"
-echo " Target: ${WANT_ARCHS} · Framebuffer: 320x240 · GLES: 2.0"
+echo " Target: ${WANT_ARCHS} · Framebuffer: 568x320 · GLES: 2.0"
 echo "============================================================"
 
 # ------------------------------------------------------------------
@@ -191,12 +204,17 @@ PYEOF
 # ------------------------------------------------------------------
 # 4. Detect original executable for asset extraction (skip if unpacked)
 # ------------------------------------------------------------------
+data_ready() {
+  [ -s data/mission1.awl ] && [ -s data/missions.txt ] && [ -s data/ui.dat ]
+}
 DATA_READY=0
-if [ -d "data" ] && [ -f "data/mission1.awl" ] && [ -f "data/missions.txt" ] && [ -f "data/ui.dat" ]; then
+if data_ready; then
   DATA_READY=1
 fi
 
-if [ "${DATA_READY}" -eq 1 ] && [ "${AS_FORCE_EXTRACT:-0}" != "1" ]; then
+if [ "${ALLOW_DATA}" != "1" ] && [ -z "${GAME_HINT}" ]; then
+  echo "[4/5] ALLOW_DATA=0; building without game assets."
+elif [ "${DATA_READY}" -eq 1 ] && [ "${AS_FORCE_EXTRACT:-0}" != "1" ]; then
   echo "[4/5] ./data is already unpacked; skipping extraction and conversion."
 else
   echo "[4/5] Detecting original Air Strike 3D executable..."
@@ -239,7 +257,7 @@ else
     if [ "${AS_FORCE_EXTRACT:-0}" = "1" ]; then
       rm -rf extracted data
     fi
-    mkdir -p extracted data
+    mkdir -p extracted
 
     if [ -n "$(ls -A extracted 2>/dev/null)" ]; then
       echo "      ./extracted already unpacked; skipping .apk extraction."
@@ -254,6 +272,7 @@ else
       echo "      Extracting ${#PAKS[@]} .apk archive(s)..."
       python3 tools/apk.py extracted "${PAKS[@]}"
     fi
+    mkdir -p data
 
     if [ "$(basename "${GAME_EXE}")" != "AirStrike3D.exe" ] && [ ! -f "${GAME_DIR}/AirStrike3D.exe" ]; then
       mkdir -p .game_tmp
@@ -285,11 +304,17 @@ with open("data/missions.txt", "w") as f:
         f.write(nm + "\n")
 print(f"Converted {count} missions into data/")
 PYEOF
-  elif [ -d "data" ] && [ -f "data/mission1.awl" ]; then
-    echo "      No .exe provided, using pre-converted ./data directory."
-  else
-    echo "      Warning: AirStrike3D.exe not detected; building .deb without bundled ./data assets." >&2
-    echo "      Pass game directory later: ./scripts/build_ios6_deb.sh /path/to/AirStrike3D" >&2
+  fi
+
+  if ! data_ready; then
+    echo "Error: game assets in ./data are missing or incomplete." >&2
+    if [ -z "${GAME_EXE}" ]; then
+      echo "       AirStrike3D.exe was not found. Pass the game folder:" >&2
+      echo "       ./scripts/build_ios6_deb.sh /path/to/AirStrike3D" >&2
+    else
+      echo "       Conversion did not produce all files. Retry with AS_FORCE_EXTRACT=1." >&2
+    fi
+    exit 1
   fi
 fi
 

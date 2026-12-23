@@ -47,6 +47,17 @@ A native 32-bit **iOS 6.0** port of **Air Strike 3D**, built exclusively with **
 
 ## Installation & Building
 
+### Game assets are opt-in
+By default packages contain **no** game assets. To bundle `data/`:
+
+```bash
+ALLOW_DATA=1 ./scripts/build_ios6_deb.sh /path/to/AirStrike3D
+ALLOW_DATA=1 make package FINALPACKAGE=1
+```
+
+Without bundled assets, copy the converted `data/` folder to the device:
+`/var/mobile/Documents/AirStrike3D/data` (`.deb`), or `Documents/AirStrike3D/data` inside the app sandbox (`.ipa`).
+
 ### 1. Prerequisites
 - **Linux or macOS** build host with [Theos](https://theos.dev/) installed (`$THEOS` configured, or installed in `~/theos`, `/opt/theos`, or `/usr/local/theos`).
 - A **32-bit iPhoneOS SDK** placed in `$THEOS/sdks/` (recommended: `iPhoneOS6.1.sdk`).
